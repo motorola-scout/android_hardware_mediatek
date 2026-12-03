@@ -16,6 +16,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <climits>
+#include <cstring>
+
 #include <android-base/properties.h>
 
 #include <aidl/android/frameworks/stats/IStats.h>
@@ -97,10 +100,28 @@ ScopedAStatus UsbGadget::getUsbSpeed(const shared_ptr<IUsbGadgetCallback>& callb
     return ScopedAStatus::ok();
 }
 
+// configfs mode 1: init (init.usb.configfs.rc) links functions as f1, f2, ... while
+// resetGadget() only removes the links it made itself (function0, function1, ...).
+// A leftover init link makes the next link of the same function fail, so drop them too.
+// Only function links in configs/b.1 start with f (MaxPower, bmAttributes, strings do not).
+static void unlinkInitFunctions() {
+    DIR* config = opendir(CONFIG_PATH);
+    if (config == nullptr) return;
+    struct dirent* entry;
+    char path[PATH_MAX];
+    while ((entry = readdir(config)) != nullptr) {
+        if (entry->d_name[0] != 'f' || strncmp(entry->d_name, "function", 8) == 0) continue;
+        snprintf(path, sizeof(path), "%s%s", CONFIG_PATH, entry->d_name);
+        if (remove(path)) ALOGE("Unable to remove init link %s errno:%d", path, errno);
+    }
+    closedir(config);
+}
+
 Status UsbGadget::tearDownGadget() {
     if (Status(resetGadget()) != Status::SUCCESS) {
         return Status::ERROR;
     }
+    unlinkInitFunctions();
 
     if (mMonitorFfs->isMonitorRunning()) {
         mMonitorFfs->reset();
