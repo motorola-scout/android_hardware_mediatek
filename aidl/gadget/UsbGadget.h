@@ -57,6 +57,11 @@ using ::std::shared_ptr;
 using ::std::string;
 
 const std::string kGadgetName = GetProperty("sys.usb.controller", "");
+// Current controller: vendor init may switch sys.usb.controller to "none" and back after the
+// HAL has started (Motorola USB secure mode), so do not rely on the value cached above.
+static inline std::string gadgetName() {
+    return GetProperty("sys.usb.controller", kGadgetName);
+}
 
 #define UDC_PATH "/sys/class/udc/"
 #define DEVICE "device/"

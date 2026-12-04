@@ -46,7 +46,7 @@ UsbGadget::UsbGadget() {
 }
 
 static inline std::string getUdcNodeHelper(const std::string path) {
-    return UDC_PATH + kGadgetName + "/" + path;
+    return UDC_PATH + gadgetName() + "/" + path;
 }
 
 void currentFunctionsAppliedCallback(bool functionsApplied, void* payload) {
@@ -248,7 +248,7 @@ ScopedAStatus UsbGadget::reset(const shared_ptr<IUsbGadgetCallback>& callback,
 
     usleep(kDisconnectWaitUs);
 
-    if (!WriteStringToFile(kGadgetName, PULLUP_PATH)) {
+    if (!WriteStringToFile(gadgetName(), PULLUP_PATH)) {
         ALOGI("Gadget cannot be pulled up");
         if (callback) callback->resetCb(Status::ERROR, in_transactionId);
         return ScopedAStatus::fromServiceSpecificErrorWithMessage(-1, "Gadget cannot be pulled up");
@@ -279,7 +279,7 @@ Status UsbGadget::setupFunctions(long functions, const shared_ptr<IUsbGadgetCall
 
     // Pull up the gadget right away when there are no ffs functions.
     if (!ffsEnabled) {
-        if (!WriteStringToFile(kGadgetName, PULLUP_PATH)) return Status::ERROR;
+        if (!WriteStringToFile(gadgetName(), PULLUP_PATH)) return Status::ERROR;
         mCurrentUsbFunctionsApplied = true;
         if (callback)
             callback->setCurrentUsbFunctionsCb(functions, Status::SUCCESS, in_transactionId);
